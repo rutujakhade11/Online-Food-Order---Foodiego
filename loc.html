@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registration with Location</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #map {
+            height: 300px;
+            width: 100%;
+            background-color: #ddd;
+            margin-top: 10px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .register-btn {
+            background-color: #28a745;
+        }
+        .register-btn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Registration Form</h2>
+
+<form>
+    <label for="phone">Phone Number:</label>
+    <input type="text" id="phone" name="phone" required><br><br>
+
+    <label for="password">Password:</label>
+    <input type="password" id="password" name="password" required><br><br>
+
+    <label for="confirm-password">Confirm Password:</label>
+    <input type="password" id="confirm-password" name="confirm-password" required><br><br>
+
+    <label for="address">Delivery Address:</label>
+    <textarea id="address" name="address" required></textarea><br><br>
+
+    <button type="button" onclick="getLocation()">📍 My Current Location</button>
+    
+    <div id="map"></div>
+
+    <button type="submit" class="register-btn">Register</button>
+</form>
+
+<!-- Google Maps script without API key -->
+<script>
+    let map;
+    let marker;
+
+    // Function to get the current location
+ function getLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                // Display coordinates in the address field
+                document.getElementById("address").value = `${lat}, ${lng}`;
+
+                // Initialize the map
+                initMap(lat, lng);
+            },
+            (error) => {
+                alert("Error getting location: " + error.message);
+            },
+            {
+                enableHighAccuracy: true, // Request high accuracy
+                timeout: 5000, // Wait up to 5 seconds
+                maximumAge: 0, // No cached position
+            }
+        );
+    } else {
+        alert("Geolocation is not supported by this browser.");
+    }
+}
+    // Function to initialize the map
+    function initMap(lat, lng) {
+        const location = { lat: lat, lng: lng };
+
+        // Create a map
+        map = new google.maps.Map(document.getElementById("map"), {
+            center: location,
+            zoom: 15,
+        });
+
+        // Add a marker
+        marker = new google.maps.Marker({
+            position: location,
+            map: map,
+            title: "You are here",
+        });
+    }
+</script>
+
+<!-- Load Google Maps without an API key -->
+<script src="https://maps.googleapis.com/maps/api/js"></script>
+
+</body>
+</html>

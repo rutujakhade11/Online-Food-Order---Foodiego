@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Location and Distance Tracker</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        h2 {
+            color: #4CAF50;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #map {
+            height: 400px;
+            width: 100%;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        input, button {
+            padding: 12px;
+            margin: 8px 0;
+            width: calc(100% - 20px);
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            display: block;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            border: none;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .warning {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Location Tracker</h2>
+    <button onclick="getLocation()">📍 Use My Current Location</button>
+    
+    <input type="text" id="address" placeholder="Address will appear here" readonly />
+    <input type="text" id="distance" placeholder="Distance from Ahmednagar (in km)" readonly />
+    <div id="map"></div>
+    <p id="warning" class="warning"></p>
+
+    <script>
+        let map;
+        let marker;
+        const AHMEDNAGAR_LAT = 19.0948;
+        const AHMEDNAGAR_LON = 74.7480;
+        const MAX_DISTANCE = 20; // Maximum allowed distance in km
+
+        // Initialize the map at Ahmednagar location
+        function initMap() {
+            map = L.map('map').setView([AHMEDNAGAR_LAT, AHMEDNAGAR_LON], 12);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+            }).addTo(map);
+
+            // Add marker at Ahmednagar (starting point)
+            L.marker([AHMEDNAGAR_LAT, AHMEDNAGAR_LON])
+                .addTo(map)
+                .bindPopup("Ahmednagar")
+                .openPopup();
+        }
+
+        // Calculate distance using Haversine formula
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * (Math.PI / 180);
+            const dLon = (lon2 - lon1) * (Math.PI / 180);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        // Get current location using GPS
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+
+                        console.log(`Current Location: Lat=${lat}, Lon=${lon}`);
+
+                        // ✅ Remove existing marker if present
+                        if (marker) map.removeLayer(marker);
+
+                        // ✅ Place marker on map
+                        marker = L.marker([lat, lon])
+                            .addTo(map)
+                            .bindPopup("Your Location")
+                            .openPopup();
+
+                        // ✅ Center map on user's location
+                        map.setView([lat, lon], 15);
+
+                        // ✅ Reverse Geocoding (Get Address)
+                        getAddress(lat, lon);
+
+                        // ✅ Calculate distance from Ahmednagar
+                        const distance = calculateDistance(AHMEDNAGAR_LAT, AHMEDNAGAR_LON, lat, lon);
+                        document.getElementById('distance').value = `${distance.toFixed(2)} km`;
+
+                        // ✅ Check if distance exceeds limit
+                        if (distance > MAX_DISTANCE) {
+                            document.getElementById('warning').textContent = 
+                                `Delivery allowed only within ${MAX_DISTANCE} km of Ahmednagar. You are ${distance.toFixed(2)} km away.`;
+                        } else {
+                            document.getElementById('warning').textContent = "";
+                        }
+                    },
+                    (error) => {
+                        console.error(`Error getting location: ${error.message}`);
+                        alert(`Error getting location: ${error.message}`);
+                    },
+                    {
+                        enableHighAccuracy: true, // ✅ Use GPS for accurate location
+                        timeout: 10000, // ✅ 10 seconds timeout
+                        maximumAge: 0 // ✅ No cached location
+                    }
+                );
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        }
+
+        // Function to reverse geocode using Nominatim
+        function getAddress(lat, lon) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.display_name) {
+                        document.getElementById('address').value = data.display_name;
+                    } else {
+                        alert("Address not found!");
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching address:', error);
+                });
+        }
+
+        // ✅ Initialize map on page load
+        window.onload = initMap;
+    </script>
+
+</body>
+</html>
